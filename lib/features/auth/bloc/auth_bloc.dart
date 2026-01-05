@@ -29,7 +29,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthCheckRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(const AuthLoading());
+    // Don't show loading for initial check - it's instant
     final user = _authRepository.currentUser;
     if (user != null) {
       emit(AuthAuthenticated(user));
@@ -64,7 +64,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         email: event.email,
         password: event.password,
       );
-      emit(AuthAuthenticated(userCredential.user!));
+      // Emit authenticated state - navigation will be handled by login screen listener
+      if (userCredential.user != null) {
+        emit(AuthAuthenticated(userCredential.user!));
+      }
     } catch (e) {
       emit(AuthError(e.toString()));
     }

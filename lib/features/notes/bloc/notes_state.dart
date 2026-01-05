@@ -18,11 +18,29 @@ class NotesLoading extends NotesState {
 
 class NotesLoaded extends NotesState {
   final List<NoteModel> notes;
+  final bool hasMore;
+  final bool isLoadingMore;
 
-  const NotesLoaded(this.notes);
+  const NotesLoaded(
+    this.notes, {
+    this.hasMore = false,
+    this.isLoadingMore = false,
+  });
+
+  NotesLoaded copyWith({
+    List<NoteModel>? notes,
+    bool? hasMore,
+    bool? isLoadingMore,
+  }) {
+    return NotesLoaded(
+      notes ?? this.notes,
+      hasMore: hasMore ?? this.hasMore,
+      isLoadingMore: isLoadingMore ?? this.isLoadingMore,
+    );
+  }
 
   @override
-  List<Object> get props => [notes];
+  List<Object> get props => [notes, hasMore, isLoadingMore];
 }
 
 class NotesError extends NotesState {

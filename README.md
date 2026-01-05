@@ -81,7 +81,30 @@ service cloud.firestore {
 
 3. Click **Publish**
 
-### 4. Offline Persistence
+### 4. Create Firestore Index
+
+The app requires a composite index for querying notes by `user_id` and ordering by `updated_at`.
+
+**Option 1: Create Index via Error Link (Recommended)**
+1. Run the app and attempt to view notes
+2. When you see the error message, click the link provided in the error
+3. This will take you directly to the Firebase Console with the index pre-configured
+4. Click **Create Index** and wait for it to build (usually takes 1-2 minutes)
+
+**Option 2: Create Index Manually**
+1. Go to **Firestore Database** → **Indexes** tab in Firebase Console
+2. Click **Create Index**
+3. Configure the index:
+   - **Collection ID**: `notes`
+   - **Fields to index**:
+     - `user_id` (Ascending)
+     - `updated_at` (Descending)
+   - **Query scope**: Collection
+4. Click **Create** and wait for the index to build
+
+**Note**: The app will work without the index, but queries will be slower. The index is required for optimal performance.
+
+### 5. Offline Persistence
 
 Firestore automatically enables offline persistence for mobile apps. No additional configuration is needed.
 
@@ -305,7 +328,14 @@ lib/
    - Verify security rules are published
    - Check that user is authenticated
 
-4. **Build errors**
+4. **Firestore Index Error (FAILED_PRECONDITION)**
+   - **Error**: "The query requires an index"
+   - **Solution**: Create the composite index as described in Step 4 of Firebase Console Setup
+   - Click the link provided in the error message to create the index automatically
+   - Wait 1-2 minutes for the index to build
+   - Restart the app after the index is created
+
+5. **Build errors**
    - Run `flutter clean`
    - Run `flutter pub get`
    - Ensure Android SDK is properly configured

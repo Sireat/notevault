@@ -11,6 +11,10 @@ class LoadNotes extends NotesEvent {
   const LoadNotes();
 }
 
+class LoadMoreNotes extends NotesEvent {
+  const LoadMoreNotes();
+}
+
 class CreateNote extends NotesEvent {
   final String title;
   final String content;

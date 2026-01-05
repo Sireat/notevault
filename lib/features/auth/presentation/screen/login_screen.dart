@@ -21,6 +21,33 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
+  String? _lastAuthenticatedUserId; // Track last authenticated user to prevent duplicate navigation
+
+  @override
+  void initState() {
+    super.initState();
+    // Check if user is already authenticated when screen loads
+    // This handles edge cases where auth state changes before listener is set up
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        final authState = context.read<AuthBloc>().state;
+        if (authState is AuthAuthenticated) {
+          final currentUserId = authState.user.uid;
+          if (_lastAuthenticatedUserId != currentUserId) {
+            _lastAuthenticatedUserId = currentUserId;
+            if (context.mounted) {
+              Navigator.of(context).pushAndRemoveUntil(
+                MaterialPageRoute(
+                  builder: (_) => const NotesListScreen(),
+                ),
+                (route) => false,
+              );
+            }
+          }
+        }
+      }
+    });
+  }
 
   @override
   void dispose() {
@@ -45,17 +72,58 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       body: BlocConsumer<AuthBloc, AuthState>(
         listener: (context, state) {
-          if (state is AuthAuthenticated) {
-            Navigator.of(context).pushReplacement(
-              MaterialPageRoute(builder: (_) => const NotesListScreen()),
-            );
-          } else if (state is AuthError) {
+          if (state is AuthError) {
+            // Show error message in a user-friendly way
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(state.message),
+                content: Row(
+                  children: [
+                    const Icon(
+                      Icons.error_outline,
+                      color: AppColors.textOnPrimary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        state.message,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
                 backgroundColor: AppColors.error,
+                behavior: SnackBarBehavior.floating,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                duration: const Duration(seconds: 4),
+                action: SnackBarAction(
+                  label: 'Dismiss',
+                  textColor: AppColors.textOnPrimary,
+                  onPressed: () {
+                    ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                  },
+                ),
               ),
             );
+          } else if (state is AuthAuthenticated) {
+            // Navigate to notes screen immediately after successful login
+            // Only navigate if this is a new authentication (different user or first time)
+            final currentUserId = state.user.uid;
+            if (_lastAuthenticatedUserId != currentUserId) {
+              _lastAuthenticatedUserId = currentUserId;
+              // Navigate immediately - no delay needed
+              if (mounted && context.mounted) {
+                Navigator.of(context).pushAndRemoveUntil(
+                  MaterialPageRoute(
+                    builder: (_) => const NotesListScreen(),
+                  ),
+                  (route) => false,
+                );
+              }
+            }
           }
         },
         builder: (context, state) {
@@ -120,19 +188,50 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 24),
-                      ElevatedButton(
-                        onPressed: state is AuthLoading ? null : _handleLogin,
-                        child: state is AuthLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  valueColor:
-                                      AlwaysStoppedAnimation<Color>(AppColors.textOnPrimary),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 50,
+                        child: ElevatedButton(
+                          onPressed: (state is AuthLoading || state is AuthAuthenticated) 
+                              ? null 
+                              : _handleLogin,
+                          style: ElevatedButton.styleFrom(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: state is AuthLoading
+                              ? Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        valueColor: AlwaysStoppedAnimation<Color>(
+                                          AppColors.textOnPrimary,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    const Text(
+                                      'Logging in...',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : const Text(
+                                  AppStrings.login,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
-                              )
-                            : const Text(AppStrings.login),
+                        ),
                       ),
                       const SizedBox(height: 16),
                       Row(

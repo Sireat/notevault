@@ -18,7 +18,7 @@ class AppTheme {
         elevation: 0,
         centerTitle: true,
       ),
-      cardTheme: CardTheme(
+      cardTheme: CardThemeData(
         color: AppColors.noteCardBackground,
         elevation: 2,
         shadowColor: AppColors.noteCardShadow,
